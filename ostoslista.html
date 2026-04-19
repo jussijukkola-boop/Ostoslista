@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b141a">
+<title>Ostoslista</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🛒</text></svg>">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    background: #0b141a;
+    color: #e9edef;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.35;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Header */
+  header {
+    background: #202c33;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    border-bottom: 1px solid #0b141a;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #e9edef;
+    letter-spacing: 0.1px;
+  }
+  header .count {
+    font-size: 12px;
+    color: #8696a0;
+    margin-left: 8px;
+  }
+  .header-btn {
+    background: none;
+    border: none;
+    color: #aebac1;
+    font-size: 22px;
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header-btn:active {
+    background: #374045;
+  }
+
+  /* Paste view */
+  .paste-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .paste-view.hidden {
+    display: none;
+  }
+  .paste-view .hint {
+    color: #8696a0;
+    font-size: 14px;
+    text-align: center;
+    margin: 4px 0 0;
+  }
+  textarea {
+    flex: 1;
+    min-height: 0;
+    background: #2a3942;
+    border: none;
+    border-radius: 12px;
+    color: #e9edef;
+    padding: 14px;
+    font-size: 16px;
+    font-family: inherit;
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  textarea::placeholder {
+    color: #667781;
+  }
+  .primary-btn {
+    background: #00a884;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .primary-btn:active {
+    background: #008f70;
+  }
+  .primary-btn:disabled {
+    background: #2a3942;
+    color: #667781;
+    box-shadow: none;
+  }
+
+  /* List view */
+  .list-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .list-view.hidden {
+    display: none;
+  }
+  .items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0 80px;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #1f2c34;
+    cursor: pointer;
+    transition: background 0.1s;
+    font-size: 17px;
+    color: #e9edef;
+    gap: 12px;
+  }
+  .item:active {
+    background: #182229;
+  }
+  .item .check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #667781;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .item.done .check {
+    background: #00a884;
+    border-color: #00a884;
+  }
+  .item.done .check::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    border-right: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  .item .text {
+    flex: 1;
+    word-break: break-word;
+  }
+  .item.done .text {
+    text-decoration: line-through;
+    color: #667781;
+  }
+  .item .delete {
+    color: #667781;
+    font-size: 20px;
+    padding: 4px 8px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .item.done .delete {
+    opacity: 1;
+  }
+
+  .empty {
+    text-align: center;
+    color: #8696a0;
+    padding: 40px 20px;
+    font-size: 15px;
+  }
+
+  /* Floating add button */
+  .fab {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #00a884;
+    color: white;
+    border: none;
+    font-size: 28px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .fab:active {
+    background: #008f70;
+    transform: scale(0.95);
+  }
+
+  /* Add item dialog */
+  .dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  .dialog-overlay.show {
+    display: flex;
+  }
+  .dialog {
+    background: #233138;
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .dialog h3 {
+    margin: 0 0 14px;
+    font-size: 17px;
+    color: #e9edef;
+    font-weight: 600;
+  }
+  .dialog input {
+    width: 100%;
+    background: #2a3942;
+    border: none;
+    border-radius: 8px;
+    color: #e9edef;
+    padding: 12px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .dialog input::placeholder {
+    color: #667781;
+  }
+  .dialog-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+  .dialog-btn {
+    background: none;
+    border: none;
+    color: #00a884;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .dialog-btn:active {
+    background: rgba(0,168,132,0.15);
+  }
+  .dialog-btn.cancel {
+    color: #8696a0;
+  }
+
+  /* Confirm dialog */
+  .confirm-text {
+    color: #aebac1;
+    font-size: 15px;
+    margin: 0 0 4px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Ostoslista<span class="count" id="count"></span></h1>
+  </div>
+  <button class="header-btn" id="clearBtn" title="Tyhjennä lista" aria-label="Tyhjennä lista">🗑</button>
+</header>
+
+<!-- Paste view (shown when list is empty) -->
+<div class="paste-view" id="pasteView">
+  <p class="hint">Liitä ostoslista WhatsAppista alle</p>
+  <textarea id="pasteArea" placeholder="Esim.&#10;- Maito&#10;- Leipä&#10;- Juusto&#10;- Omenat" autocomplete="off" autocapitalize="sentences"></textarea>
+  <button class="primary-btn" id="addListBtn" disabled>Lisää listaan</button>
+</div>
+
+<!-- List view (shown when there are items) -->
+<div class="list-view hidden" id="listView">
+  <div class="items" id="items"></div>
+</div>
+
+<button class="fab hidden" id="fabAdd" title="Lisää tuote" aria-label="Lisää tuote">＋</button>
+
+<!-- Add item dialog -->
+<div class="dialog-overlay" id="addDialog">
+  <div class="dialog">
+    <h3>Lisää tuote</h3>
+    <input type="text" id="addInput" placeholder="Tuotteen nimi" autocomplete="off" autocapitalize="sentences">
+    <div class="dialog-buttons">
+      <button class="dialog-btn cancel" id="addCancel">Peruuta</button>
+      <button class="dialog-btn" id="addOk">Lisää</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm clear dialog -->
+<div class="dialog-overlay" id="clearDialog">
+  <div class="dialog">
+    <h3>Tyhjennä lista?</h3>
+    <p class="confirm-text">Kaikki tuotteet poistetaan.</p>
+    <div class="dialog-buttons">
+      <button class="dialog-btn cancel" id="clearCancel">Peruuta</button>
+      <button class="dialog-btn" id="clearOk">Tyhjennä</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const items = []; // {text, done}
+
+  const pasteView = document.getElementById('pasteView');
+  const listView = document.getElementById('listView');
+  const pasteArea = document.getElementById('pasteArea');
+  const addListBtn = document.getElementById('addListBtn');
+  const itemsEl = document.getElementById('items');
+  const countEl = document.getElementById('count');
+  const fabAdd = document.getElementById('fabAdd');
+  const clearBtn = document.getElementById('clearBtn');
+
+  const addDialog = document.getElementById('addDialog');
+  const addInput = document.getElementById('addInput');
+  const addOk = document.getElementById('addOk');
+  const addCancel = document.getElementById('addCancel');
+
+  const clearDialog = document.getElementById('clearDialog');
+  const clearOk = document.getElementById('clearOk');
+  const clearCancel = document.getElementById('clearCancel');
+
+  function parseList(text) {
+    return text
+      .split(/\r?\n/)
+      .map(line => {
+        let s = line.trim();
+        // Remove common bullet/number prefixes
+        s = s.replace(/^(?:[-*•·●○◦▪▫☐☑]|\d+[.)]|[a-zA-Z][.)])\s+/, '');
+        s = s.replace(/^\[\s*\]\s*/, '');
+        // Strip WhatsApp markdown wrappers (*bold*, _italic_, ~strike~)
+        s = s.replace(/^\*(.+)\*$/, '$1');
+        s = s.replace(/^_(.+)_$/, '$1');
+        s = s.replace(/^~(.+)~$/, '$1');
+        return s.trim();
+      })
+      .filter(line => line.length > 0);
+  }
+
+  function render() {
+    const remaining = items.filter(i => !i.done).length;
+    const total = items.length;
+
+    if (total === 0) {
+      countEl.textContent = '';
+      pasteView.classList.remove('hidden');
+      listView.classList.add('hidden');
+      fabAdd.classList.add('hidden');
+      return;
+    }
+
+    countEl.textContent = ' · ' + remaining + '/' + total;
+    pasteView.classList.add('hidden');
+    listView.classList.remove('hidden');
+    fabAdd.classList.remove('hidden');
+
+    itemsEl.innerHTML = '';
+    items.forEach((it, idx) => {
+      const row = document.createElement('div');
+      row.className = 'item' + (it.done ? ' done' : '');
+      row.dataset.idx = idx;
+
+      const check = document.createElement('div');
+      check.className = 'check';
+
+      const text = document.createElement('div');
+      text.className = 'text';
+      text.textContent = it.text;
+
+      const del = document.createElement('div');
+      del.className = 'delete';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Poista');
+
+      row.appendChild(check);
+      row.appendChild(text);
+      row.appendChild(del);
+
+      row.addEventListener('click', (e) => {
+        if (e.target === del) {
+          items.splice(idx, 1);
+          render();
+        } else {
+          it.done = !it.done;
+          render();
+        }
+      });
+
+      itemsEl.appendChild(row);
+    });
+  }
+
+  // Paste area enable/disable button
+  pasteArea.addEventListener('input', () => {
+    addListBtn.disabled = pasteArea.value.trim().length === 0;
+  });
+
+  addListBtn.addEventListener('click', () => {
+    const newItems = parseList(pasteArea.value);
+    if (newItems.length === 0) return;
+    newItems.forEach(text => items.push({ text, done: false }));
+    pasteArea.value = '';
+    addListBtn.disabled = true;
+    render();
+  });
+
+  // FAB - add item manually
+  fabAdd.addEventListener('click', () => {
+    addInput.value = '';
+    addDialog.classList.add('show');
+    setTimeout(() => addInput.focus(), 50);
+  });
+
+  function closeAddDialog() {
+    addDialog.classList.remove('show');
+    addInput.blur();
+  }
+
+  addOk.addEventListener('click', () => {
+    const v = addInput.value.trim();
+    if (v) {
+      items.push({ text: v, done: false });
+      render();
+    }
+    closeAddDialog();
+  });
+
+  addCancel.addEventListener('click', closeAddDialog);
+
+  addInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addOk.click();
+    } else if (e.key === 'Escape') {
+      closeAddDialog();
+    }
+  });
+
+  addDialog.addEventListener('click', (e) => {
+    if (e.target === addDialog) closeAddDialog();
+  });
+
+  // Clear button
+  clearBtn.addEventListener('click', () => {
+    if (items.length === 0) return;
+    clearDialog.classList.add('show');
+  });
+
+  clearOk.addEventListener('click', () => {
+    items.length = 0;
+    clearDialog.classList.remove('show');
+    render();
+  });
+
+  clearCancel.addEventListener('click', () => {
+    clearDialog.classList.remove('show');
+  });
+
+  clearDialog.addEventListener('click', (e) => {
+    if (e.target === clearDialog) clearDialog.classList.remove('show');
+  });
+
+  // Allow paste into empty textarea and auto-enable button
+  pasteArea.addEventListener('paste', () => {
+    setTimeout(() => {
+      addListBtn.disabled = pasteArea.value.trim().length === 0;
+    }, 10);
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
